@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>シフト・公休シミュレーター</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background-color: #f4f7f6; 
+            color: #333; 
+            padding: 16px; 
+            display: flex;
+            justify-content: center; 
+        }
+        .container { 
+            background: #fff; 
+            padding: 24px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+            max-width: 580px; 
+            width: 100%; 
+        }
+        h1 { 
+            font-size: 18px; 
+            text-align: center; 
+            color: #2c3e50; 
+            margin: 0 0 20px 0; 
+            border-bottom: 2px solid #3498db; 
+            padding-bottom: 10px; 
+        }
+        .form-group { margin-bottom: 16px; }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1.1fr;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        label { 
+            display: block; 
+            font-weight: bold; 
+            margin-bottom: 6px; 
+            font-size: 13px; 
+            color: #4b5563; 
+        }
+        input[type="number"], select { 
+            width: 100%; 
+            padding: 12px; 
+            border: 1px solid #d1d5db; 
+            border-radius: 6px; 
+            font-size: 16px; 
+            font-weight: 600;
+            background: #fff;
+        }
+        input[type="number"]:focus, select:focus { 
+            border-color: #3498db; 
+            outline: none; 
+            box-shadow: 0 0 0 3px rgba(52,152,219,0.2); 
+        }
+        .unit-badge {
+            display: inline-block;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            color: #475569;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+        .result-box { 
+            background-color: #f8fafc; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 8px; 
+            padding: 16px; 
+            margin-top: 20px; 
+        }
+        .result-title { 
+            font-weight: bold; 
+            font-size: 14px; 
+            margin-bottom: 12px; 
+            color: #2c3e50; 
+            border-left: 4px solid #3498db; 
+            padding-left: 8px; 
+        }
+        .pattern-list { 
+            list-style: none; 
+            padding: 0; 
+            margin: 0; 
+        }
+        .pattern-item { 
+            background: #fff; 
+            padding: 12px; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 6px; 
+            margin-bottom: 8px; 
+            font-size: 13px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .pattern-item.priority-high { 
+            border-left: 5px solid #2ecc71; 
+            background-color: #f6fff8; 
+        }
+        .pattern-item.priority-low { 
+            border-left: 5px solid #f1c40f; 
+        }
+        .pattern-details { line-height: 1.6; }
+        .badge { 
+            background-color: #e1f5fe; 
+            color: #0288d1; 
+            padding: 6px 8px; 
+            border-radius: 4px; 
+            font-size: 11px; 
+            font-weight: bold; 
+            white-space: nowrap; 
+            margin-left: 10px; 
+            text-align: right;
+            line-height: 1.4;
+        }
+        .badge.best { background-color: #def7ec; color: #03543f; }
+        .status { 
+            text-align: center; 
+            font-weight: bold; 
+            padding: 12px; 
+            border-radius: 6px; 
+            margin-top: 15px; 
+            font-size: 14px; 
+        }
+        .ng { background-color: #fde8e8; color: #9b1c1c; }
+        .info-text { font-size: 12px; color: #6b7280; margin-top: -12px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>シフト＆公休シミュレーター</h1>
+
+    <div class="grid-3">
+        <div class="form-group">
+            <label for="targetYear">年</label>
+            <select id="targetYear" onchange="calculateShiftPatterns()">
+                <option value="2026" selected>2026年</option>
+                <option value="2027">2027年</option>
+                <option value="2028">2028年 (閏)</option>
+                <option value="2029">2029年</option>
+                <option value="2030">2030年</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="targetMonth">月</label>
+            <select id="targetMonth" onchange="calculateShiftPatterns()">
+                <option value="1">1月</option>
+                <option value="2">2月</option>
+                <option value="3">3月</option>
+                <option value="4">4月</option>
+                <option value="5">5月</option>
+                <option value="6">6月</option>
+                <option value="7">7月</option>
+                <option value="8">8月</option>
+                <option value="9">9月</option>
+                <option value="10" selected>10月</option>
+                <option value="11">11月</option>
+                <option value="12">12月</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="totalTimeInput">所定時間 <span id="unitBadge" class="unit-badge">判定中</span></label>
+            <input type="number" id="totalTimeInput" value="165.4" step="any" oninput="calculateShiftPatterns()">
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="fixedNormalDays">固定する日勤の回数 (430分)</label>
+        <input type="number" id="fixedNormalDays" value="4" min="0" oninput="calculateShiftPatterns()">
+    </div>
+    <div class="info-text">※小数点以下はそのまま「分」に変換します（例：165.4 → 9940分）。</div>
+
+    <div class="result-box">
+        <div id="resultTitle" class="result-title">おすすめの組み合わせ (上位5件)</div>
+        <ul id="patternList" class="pattern-list">
+            </ul>
+        <div id="statusMessage" class="status" style="display:none;"></div>
+    </div>
+</div>
+
+<script>
+function getDaysInMonth(year, month) {
+    return new Date(year, month, 0).getDate();
+}
+
+function convertCustomTimeToMinutes(inputVal) {
+    // 文字列としてドットで分割
+    const parts = inputVal.toString().split('.');
+    const hours = parseInt(parts[0], 10) || 0;
+    let minutes = 0;
+
+    if (parts.length > 1) {
+        // 小数点第一位の数字を取得（例: "4" や "2"）
+        const decimalStr = parts[1].substring(0, 1);
+        // その数字に10をかける（例: 4 -> 40分, 2 -> 20分）
+        minutes = parseInt(decimalStr, 10) * 10;
+    }
+
+    return (hours * 60) + minutes;
+}
+
+function calculateShiftPatterns() {
+    const rawInput = document.getElementById('totalTimeInput').value;
+    const timeInput = parseFloat(rawInput) || 0;
+    const fixedNormalDays = parseInt(document.getElementById('fixedNormalDays').value) || 0;
+    const selectedYear = parseInt(document.getElementById('targetYear').value);
+    const selectedMonth = parseInt(document.getElementById('targetMonth').value);
+    
+    const daysInMonth = getDaysInMonth(selectedYear, selectedMonth);
+    const unitBadge = document.getElementById('unitBadge');
+
+    let totalMinutes = 0;
+    
+    // 【300未満なら「時間（特殊小数点ルール）」として判定】
+    if (timeInput < 300) {
+        totalMinutes = convertCustomTimeToMinutes(rawInput);
+        unitBadge.innerText = `${totalMinutes}分 として計算`;
+        unitBadge.style.backgroundColor = "#e0f2fe";
+        unitBadge.style.color = "#0369a1";
+    } else {
+        totalMinutes = Math.round(timeInput);
+        unitBadge.innerText = "分として認識";
+        unitBadge.style.backgroundColor = "#fef3c7";
+        unitBadge.style.color = "#b45309";
+    }
+
+    const tNormal = 430;
+    const tMid = 450;
+    const tLong = 460;
+    const tSuperLong = 475;
+
+    const remainingMinutes = totalMinutes - (fixedNormalDays * tNormal);
+
+    const patternListEl = document.getElementById('patternList');
+    const resultTitleEl = document.getElementById('resultTitle');
+    const statusMessageEl = document.getElementById('statusMessage');
+
+    patternListEl.innerHTML = '';
+    statusMessageEl.style.display = 'none';
+    resultTitleEl.style.display = 'block';
+
+    if (remainingMinutes < 0) {
+        statusMessageEl.innerText = "❌ 固定日勤の時間が総所定時間を超えています。";
+        statusMessageEl.className = "status ng";
+        statusMessageEl.style.display = 'block';
+        resultTitleEl.style.display = 'none';
+        return;
+    }
+
+    let foundPatterns = [];
+
+    const maxSuperLong = Math.floor(remainingMinutes / tSuperLong);
+    for (let superLong = 0; superLong <= maxSuperLong; superLong++) {
+        const remainingAfterSuper = remainingMinutes - (superLong * tSuperLong);
+        const maxMid = Math.floor(remainingAfterSuper / tMid);
+
+        for (let mid = 0; mid <= maxMid; mid++) {
+            const rest = remainingAfterSuper - (mid * tMid);
+
+            if (rest % tLong === 0) {
+                const long = rest / tLong;
+                if (long >= 0) {
+                    const totalDays = fixedNormalDays + mid + long + superLong;
+                    const offDays = daysInMonth - totalDays;
+                    
+                    foundPatterns.push({
+                        normal: fixedNormalDays,
+                        mid: mid,
+                        long: long,
+                        superLong: superLong,
+                        totalDays: totalDays,
+                        offDays: offDays
+                    });
+                }
+            }
+        }
+    }
+
+    if (foundPatterns.length === 0) {
+        statusMessageEl.innerText = "⚠️ ぴったり割り切れる組み合わせがありません。数値を調整してください。";
+        statusMessageEl.className = "status ng";
+        statusMessageEl.style.display = 'block';
+        resultTitleEl.style.display = 'none';
+    } else {
+        foundPatterns.sort((a, b) => {
+            if (a.superLong !== b.superLong) {
+                return a.superLong - b.superLong;
+            }
+            return a.totalDays - b.totalDays;
+        });
+
+        const top5Patterns = foundPatterns.slice(0, 5);
+
+        top5Patterns.forEach((p, index) => {
+            const li = document.createElement('li');
+
+            if (p.superLong === 0) {
+                li.className = 'pattern-item priority-high';
+            } else {
+                li.className = 'pattern-item priority-low';
+            }
+
+            const badgeClass = p.superLong === 0 ? 'badge best' : 'badge';
+            const badgeText = `出勤: ${p.totalDays}日<br><span style="color:#e11d48;">休み: ${p.offDays}日</span>`;
+
+            li.innerHTML = `
+                <div class="pattern-details">
+                    <span style="font-size:11px; color:#94a3b8; font-weight:bold;">案 ${index + 1}</span><br>
+                    固定日勤: <strong>${p.normal}</strong>回 / 
+                    中日勤: <strong>${p.mid}</strong>回<br>
+                    長日勤: <strong>${p.long}</strong>回 / 
+                    超長日勤: <span style="${p.superLong > 0 ? 'color:#e67e22; font-weight:bold;' : 'color:#2ecc71;'}">${p.superLong}</span>回
+                </div>
+                <span class="${badgeClass}">${badgeText}</span>
+            `;
+            patternListEl.appendChild(li);
+        });
+    }
+}
+
+window.onload = function() {
+    calculateShiftPatterns();
+};
+</script>
+
+</body>
+</html>
